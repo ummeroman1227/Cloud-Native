@@ -1,0 +1,40 @@
+apiVersion: tekton.dev/v1beta1
+kind: Pipeline
+metadata:
+  name: tax-calculator-pipeline
+spec:
+  workspaces:
+    - name: source
+  params:
+    - name: image-url
+      type: string
+      description: Target container image URL in registry
+  tasks:
+    - name: npminstall
+      taskRef:
+        name: npm
+      params:
+        - name: args
+          value: ["ci"]
+      workspaces:
+        - name: source
+          workspace: source
+    - name: tests
+      runAfter:
+        - npminstall
+      taskRef:
+        name: jasmine
+      workspaces:
+        - name: source
+          workspace: source
+    - name: build
+      runAfter:
+        - tests
+      taskRef:
+        name: buildah
+      params:
+        - name: IMAGE
+          value: $(params.image-url)
+      workspaces:
+        - name: source
+          workspace: source
